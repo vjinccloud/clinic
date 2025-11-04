@@ -1,0 +1,7 @@
+1.导入数据库clinic_system.sql文件
+2.修改config文件信息
+define('DB_HOST', 'localhost');
+define('DB_USER', 'root');
+define('DB_PASS', 'root');
+3.访问网站
+默认用户名admin 密码admin123

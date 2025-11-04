@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>身高曲線圖（台灣男女）</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif; margin: 24px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    h1 { margin-bottom: 0; }
+    p.note { color: #555; margin-top: 6px; }
+    .card { border: 1px solid #e5e7eb; border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+    .row { display: flex; flex-wrap: wrap; gap: 16px; }
+    .col { flex: 1 1 380px; }
+    .meta { font-size: .9rem; color:#444 }
+    .legend-dot { display:inline-block; width:12px; height:12px; border-radius:999px; vertical-align:middle; margin-right:6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>身高曲線圖</h1>
+    <p class="note">根據您上傳的「台灣男生身高資料.xlsx」與「台灣女生身高資料.xlsx」繪製。滑鼠移到折線上可查看每個年齡的平均身高。</p>
+    <div class="card" style="margin-bottom:16px;">
+      <label>年齡（歲）：<input type="number" id="ageInput" step="0.5" min="0" max="18.5" value="5.0" style="width:80px;"></label>
+      <label style="margin-left:12px;">身高（cm）：<input type="number" id="heightInput" step="0.1" min="40" max="200" value="100" style="width:80px;"></label>
+      <button id="updateBtn" style="margin-left:12px;">更新標記</button>
+    </div>
+    <div class="card">
+      <canvas id="chart" height="120"></canvas>
+      <div class="meta">
+        <span class="legend-dot" style="background:#3b82f6"></span>男生
+        &nbsp;&nbsp;
+        <span class="legend-dot" style="background:#ef4444"></span>女生
+        &nbsp;&nbsp;
+        <span class="legend-dot" style="background:#ff0000"></span>標記點
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px;">
+      <div class="col card">
+        <h3 style="margin-top:0">資料摘要 — 男生</h3>
+        <div id="maleStats"></div>
+      </div>
+      <div class="col card">
+        <h3 style="margin-top:0">資料摘要 — 女生</h3>
+        <div id="femaleStats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script>
+    const labels = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0, 18.5];
+    const maleData = [46.3, 63.6, 71.3, 77.2, 82.1, 85.5, 89.1, 92.4, 95.4, 98.4, 101.2, 103.9, 106.5, 109.2, 111.8, 114.5, 117.0, 119.5, 121.8, 124.0, 126.0, 128.0, 130.5, 133.0, 135.6, 138.2, 141.9, 145.5, 149.3, 153.0, 155.5, 158.0, 159.3, 160.5, 160.9, 161.0, 161.5, 162.0];
+    const femaleData = [45.6, 61.5, 69.2, 75.2, 80.3, 84.0, 87.9, 91.4, 94.6, 97.6, 100.5, 103.0, 105.5, 108.1, 110.6, 113.1, 115.7, 118.3, 120.7, 123.0, 125.8, 128.5, 131.8, 135.0, 137.9, 140.8, 143.2, 145.5, 146.8, 148.0, 148.5, 149.0, 149.5, 150.0, 150.0, 150.0, 150.0, 150.0];
+
+    const ctx = document.getElementById('chart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: '男生',
+            data: maleData,
+            borderWidth: 2,
+            tension: 0.25,
+            pointRadius: 2,
+            spanGaps: true,
+            borderColor: '#3b82f6'
+          },
+          {
+            label: '女生',
+            data: femaleData,
+            borderWidth: 2,
+            tension: 0.25,
+            pointRadius: 2,
+            spanGaps: true,
+            borderColor: '#ef4444'
+          },
+          {
+            label: '標記點',
+            data: [],
+            borderWidth: 0,
+            pointRadius: 8,
+            pointBackgroundColor: '#ff0000',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            showLine: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        interaction: {
+          mode: 'nearest',
+          intersect: false
+        },
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: '年齡（歲）'
+			},
+				ticks: {
+					maxRotation: 0, // 最大旋轉角度 0
+					minRotation: 0  // 最小旋轉角度 0
+				}
+          },
+          y: {
+            title: {
+              display: true,
+              text: '身高（cm）'
+            },
+            suggestedMin: 80,
+            suggestedMax: 190
+          }
+        },
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                const v = ctx.parsed.y;
+                return ctx.dataset.label + ': ' + (v == null ? '-' : v.toFixed(1) + ' cm');
+              }
+            }
+          },
+          legend: {
+            display: false
+          }
+        }
+      }
+    });
+
+    function summaryStats(values) {
+      const nums = values.filter(v => typeof v === 'number');
+      if (nums.length === 0) return '無資料';
+      const min = Math.min(...nums);
+      const max = Math.max(...nums);
+      const avg = nums.reduce((a,b)=>a+b,0)/nums.length;
+      return `年齡數：${nums.length}，平均：${avg.toFixed(1)} cm，最低：${min.toFixed(1)} cm，最高：${max.toFixed(1)} cm`;
+    }
+    document.getElementById('maleStats').textContent = summaryStats(maleData);
+    document.getElementById('femaleStats').textContent = summaryStats(femaleData);
+
+    // 更新標記點的函數
+    function updateMarker() {
+      const age = parseFloat(document.getElementById('ageInput').value);
+      const height = parseFloat(document.getElementById('heightInput').value);
+
+      if (isNaN(age) || isNaN(height)) {
+        return;
+      }
+
+      // 找到對應的索引
+      const ageIndex = labels.indexOf(age);
+
+      // 清空現有標記
+      const markerData = new Array(labels.length).fill(null);
+
+      // 如果找到對應的年齡，設置標記點
+      if (ageIndex !== -1) {
+        markerData[ageIndex] = height;
+      }
+
+      // 更新圖表數據
+      chart.data.datasets[2].data = markerData;
+      chart.update();
+    }
+
+    // 綁定按鈕點擊事件
+    document.getElementById('updateBtn').addEventListener('click', updateMarker);
+
+    // 綁定輸入框回車事件
+    document.getElementById('ageInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') updateMarker();
+    });
+    document.getElementById('heightInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') updateMarker();
+    });
+
+    // 初始化時顯示標記
+    updateMarker();
+  </script>
+</body>
+</html>
